@@ -14,7 +14,7 @@ RUN RUSTFLAGS='-C target-feature=+crt-static' cargo build --release --locked
 
 FROM ghcr.io/greboid/dockerbase/nonroot:1.20261105.0
 
-COPY --from=builder /app/main /usr/libexec/irc-bot.real
+COPY --from=builder /app/main /usr/libexec/secret-env/irc-bot
 COPY --from=secret-env /src/target/release/secret-env /irc-bot
 COPY secret-env.conf /etc/secret-env/irc-bot.conf
 EXPOSE 8000 8001
