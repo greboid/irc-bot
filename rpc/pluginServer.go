@@ -110,12 +110,12 @@ func (ps *pluginServer) GetMessages(channel *Channel, stream IRCPlugin_GetMessag
 	}
 	channelName := channel.Name
 	defer ps.functions.RemoveCallback(ps.functions.AddCallback("PART", func(message ircmsg.Message) {
-		if message.Params[1] == channelName {
+		if len(message.Params) >= 1 && strings.EqualFold(message.Nick(), ps.functions.CurrentNick()) && strings.EqualFold(message.Params[0], channelName) {
 			signalExit()
 		}
 	}))
 	defer ps.functions.RemoveCallback(ps.functions.AddCallback("KICK", func(message ircmsg.Message) {
-		if message.Params[1] == ps.functions.CurrentNick() && message.Params[1] == channelName {
+		if len(message.Params) >= 2 && strings.EqualFold(message.Params[0], channelName) && strings.EqualFold(message.Params[1], ps.functions.CurrentNick()) {
 			signalExit()
 		}
 	}))
