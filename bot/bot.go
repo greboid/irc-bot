@@ -6,6 +6,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/ergochat/irc-go/ircevent"
 	"github.com/ergochat/irc-go/ircmsg"
@@ -41,12 +42,28 @@ func (b *Bot) AddCallback(s string, f func(ircmsg.Message)) ircevent.CallbackID 
 	return b.Connection.AddCallback(s, f)
 }
 
+// quitTimeout bounds how long to wait for the server to close the connection
+// after QUIT; if the network is already gone it never will.
+const quitTimeout = 5 * time.Second
+
 func (b *Bot) Start(signals chan os.Signal) error {
+	done := make(chan error, 1)
 	go func() {
-		<-signals
-		b.Connection.Quit()
+		done <- b.Connection.ConnectAndWaitWithRetry(5)
 	}()
-	return b.Connection.ConnectAndWaitWithRetry(5)
+	select {
+	case err := <-done:
+		return err
+	case <-signals:
+	}
+	b.Connection.Quit()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(quitTimeout):
+		slog.Warn("Timed out waiting for IRC server to close connection")
+		return nil
+	}
 }
 
 func (b *Bot) GetChannels() []string {
