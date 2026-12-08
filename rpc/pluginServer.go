@@ -96,28 +96,43 @@ func (ps *pluginServer) SendRawMessage(_ context.Context, req *RawMessage) (*Err
 }
 
 func (ps *pluginServer) GetMessages(channel *Channel, stream IRCPlugin_GetMessagesServer) error {
-	exitLoop := make(chan bool, 1)
+	exitLoop := make(chan struct{}, 1)
 	chanMessage := make(chan *ircmsg.Message, 1)
+	// Callbacks run on the IRC read loop and may fire after removal, so they
+	// must never block once this function has returned.
+	done := make(chan struct{})
+	defer close(done)
+	signalExit := func() {
+		select {
+		case exitLoop <- struct{}{}:
+		default:
+		}
+	}
 	channelName := channel.Name
 	defer ps.functions.RemoveCallback(ps.functions.AddCallback("PART", func(message ircmsg.Message) {
 		if message.Params[1] == channelName {
-			exitLoop <- true
+			signalExit()
 		}
 	}))
 	defer ps.functions.RemoveCallback(ps.functions.AddCallback("KICK", func(message ircmsg.Message) {
 		if message.Params[1] == ps.functions.CurrentNick() && message.Params[1] == channelName {
-			exitLoop <- true
+			signalExit()
 		}
 	}))
 	defer ps.functions.RemoveCallback(ps.functions.AddCallback("PRIVMSG", func(message ircmsg.Message) {
 		if channelName == "*" || strings.ToLower(message.Params[0]) == strings.ToLower(channelName) {
-			chanMessage <- &message
+			select {
+			case chanMessage <- &message:
+			case <-done:
+			}
 		}
 	}))
 	for {
 		select {
 		case <-exitLoop:
 			return nil
+		case <-stream.Context().Done():
+			return stream.Context().Err()
 		case msg := <-chanMessage:
 			if err := stream.Send(&ChannelMessage{
 				Channel: strings.ToLower(msg.Params[0]),
