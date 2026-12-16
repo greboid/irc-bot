@@ -8,7 +8,7 @@ require (
 	github.com/ergochat/irc-go v0.7.0
 	github.com/grpc-ecosystem/go-grpc-middleware v1.4.0
 	golang.org/x/time v0.16.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 	google.golang.org/protobuf v1.36.12
 )
 
