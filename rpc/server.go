@@ -9,8 +9,7 @@ import (
 	"os"
 
 	"github.com/greboid/irc-bot/v6/bot"
-	grpcmiddleware "github.com/grpc-ecosystem/go-grpc-middleware"
-	grpcauth "github.com/grpc-ecosystem/go-grpc-middleware/auth"
+	grpcauth "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/auth"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -66,8 +65,8 @@ func (s *GrpcServer) newGRPCServer(certificate tls.Certificate) *grpc.Server {
 	return grpc.NewServer(
 		// Let gRPC configure TLS, including the h2 ALPN protocol required by clients.
 		grpc.Creds(credentials.NewTLS(&tls.Config{Certificates: []tls.Certificate{certificate}})),
-		grpc.StreamInterceptor(grpcmiddleware.ChainStreamServer(grpcauth.StreamServerInterceptor(s.authPlugin))),
-		grpc.UnaryInterceptor(grpcmiddleware.ChainUnaryServer(grpcauth.UnaryServerInterceptor(s.authPlugin))),
+		grpc.StreamInterceptor(grpcauth.StreamServerInterceptor(s.authPlugin)),
+		grpc.UnaryInterceptor(grpcauth.UnaryServerInterceptor(s.authPlugin)),
 	)
 }
 

@@ -4,21 +4,21 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/grpc-ecosystem/go-grpc-middleware/util/metautils"
+	grpcmetadata "github.com/grpc-ecosystem/go-grpc-middleware/v2/metadata"
 	"google.golang.org/grpc/metadata"
 	"strings"
 )
 
 func CtxWithToken(ctx context.Context, scheme string, token string) context.Context {
 	md := metadata.Pairs("authorization", fmt.Sprintf("%s %v", scheme, token))
-	nCtx := metautils.NiceMD(md).ToOutgoing(ctx)
+	nCtx := grpcmetadata.MD(md).ToOutgoing(ctx)
 	return nCtx
 }
 
 func CtxWithTokenAndPath(ctx context.Context, scheme string, token string, path string) context.Context {
 	md := metadata.Pairs("authorization", fmt.Sprintf("%s %v", scheme, token))
 	md.Append("path", path)
-	nCtx := metautils.NiceMD(md).ToOutgoing(ctx)
+	nCtx := grpcmetadata.MD(md).ToOutgoing(ctx)
 	return nCtx
 }
 

@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	grpcauth "github.com/grpc-ecosystem/go-grpc-middleware/auth"
-	"github.com/grpc-ecosystem/go-grpc-middleware/util/metautils"
+	grpcauth "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/auth"
+	grpcmetadata "github.com/grpc-ecosystem/go-grpc-middleware/v2/metadata"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -138,7 +138,7 @@ func (h *httpServer) handleRequest(writer http.ResponseWriter, request *http.Req
 }
 
 func (h *httpServer) GetRequest(stream HTTPPlugin_GetRequestServer) error {
-	path := metautils.ExtractIncoming(stream.Context()).Get("path")
+	path := grpcmetadata.ExtractIncoming(stream.Context()).Get("path")
 	h.pathMu.Lock()
 	if _, ok := h.pathMap[path]; ok {
 		h.pathMu.Unlock()
